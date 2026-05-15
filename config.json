@@ -12,14 +12,35 @@
     "Architectural Photoshop Artist",
     "AI Architectural Visualization"
   ],
-  "locations": [
-    "Remote",
-    "Baku",
-    "Dubai",
-    "Germany",
-    "United States",
-    "United Kingdom"
-  ],
+  "locations": {
+    "europe": [
+      "United Kingdom",
+      "Ireland",
+      "Netherlands",
+      "Germany",
+      "Belgium",
+      "Switzerland",
+      "Sweden",
+      "Norway",
+      "Finland",
+      "Estonia",
+      "Spain",
+      "Luxembourg"
+    ],
+    "north_america": [
+      "Canada",
+      "United States"
+    ],
+    "oceania": [
+      "Australia",
+      "New Zealand"
+    ],
+    "middle_east": [
+      "Dubai",
+      "Qatar",
+      "Kuwait"
+    ]
+  },
   "telegram": {
     "enabled": true,
     "bot_token": "8357782383:AAF3TlXKDEH06gWGhqPnfgtXjyU4cLQOiO0",
@@ -37,9 +58,12 @@
     "linkedin": true,
     "indeed": true,
     "glassdoor": true,
+    "bayt": true,
     "boss_az": true,
     "ish_az": true,
-    "xing": true
+    "xing": true,
+    "local_sites": true,
+    "seek": true
   },
   "max_results_per_search": 20,
   "hours_old": 24

@@ -19,16 +19,16 @@ CONFIG_PATH = Path(__file__).parent / "config.json"
 
 def load_config() -> dict:
     if not CONFIG_PATH.exists():
-        logger.error("config.json not found — copy config.json and fill in your credentials.")
+        logger.error("config.json not found.")
         sys.exit(1)
     with open(CONFIG_PATH, encoding="utf-8") as f:
         return json.load(f)
 
 
 def main():
-    logger.info("=" * 50)
+    logger.info("=" * 55)
     logger.info("  Job Agent — 3D Visualizer / CGI Artist")
-    logger.info("=" * 50)
+    logger.info("=" * 55)
 
     config = load_config()
 
@@ -38,30 +38,30 @@ def main():
     from scrapers.boss_az import scrape_boss_az
     from scrapers.ish_az import scrape_ish_az
     from scrapers.jobspy_scraper import search_jobs
+    from scrapers.local_sites import scrape_local_sites
+    from scrapers.seek_scraper import scrape_seek
     from scrapers.xing_scraper import scrape_xing
 
     db = Database("jobs.db")
     all_jobs: list = []
 
-    logger.info("[ 1/4 ] LinkedIn · Indeed · Glassdoor")
-    jobs = search_jobs(config)
-    logger.info(f"        → {len(jobs)} jobs")
-    all_jobs.extend(jobs)
+    steps = [
+        ("[ 1/6 ] LinkedIn · Indeed · Glassdoor · Bayt", search_jobs),
+        ("[ 2/6 ] boss.az",                               scrape_boss_az),
+        ("[ 3/6 ] ish.az",                                scrape_ish_az),
+        ("[ 4/6 ] xing.com",                              scrape_xing),
+        ("[ 5/6 ] seek.com.au · seek.co.nz",              scrape_seek),
+        ("[ 6/6 ] Europe & Canada local sites",           scrape_local_sites),
+    ]
 
-    logger.info("[ 2/4 ] boss.az")
-    jobs = scrape_boss_az(config)
-    logger.info(f"        → {len(jobs)} jobs")
-    all_jobs.extend(jobs)
-
-    logger.info("[ 3/4 ] ish.az")
-    jobs = scrape_ish_az(config)
-    logger.info(f"        → {len(jobs)} jobs")
-    all_jobs.extend(jobs)
-
-    logger.info("[ 4/4 ] xing.com")
-    jobs = scrape_xing(config)
-    logger.info(f"        → {len(jobs)} jobs")
-    all_jobs.extend(jobs)
+    for label, fn in steps:
+        logger.info(label)
+        try:
+            jobs = fn(config)
+            logger.info(f"        → {len(jobs)} jobs found")
+            all_jobs.extend(jobs)
+        except Exception as e:
+            logger.error(f"        ! Error: {e}")
 
     new_jobs = db.filter_new_jobs(all_jobs)
     logger.info(f"\nTotal scraped: {len(all_jobs)}  |  New (unseen): {len(new_jobs)}")
