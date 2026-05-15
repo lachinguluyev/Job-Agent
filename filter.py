@@ -1,8 +1,10 @@
 """
 Relevance filter — Lachin Guluyev (CGI Artist / 3D Visualization Artist).
 Job title must match at least ONE role keyword and NONE of the blocklist.
+Date filter rejects anything posted before April 2026.
 """
 
+import re
 from typing import Dict, List
 import logging
 
@@ -122,6 +124,30 @@ BLOCKLIST = [
 ]
 
 
+# Years considered too old (anything before 2026)
+_OLD_YEAR_RE = re.compile(r'\b(201\d|202[0-5])\b')
+# "2 months ago", "3 months ago", etc. → older than April
+_MONTHS_AGO_RE = re.compile(r'(\d+)\s*month', re.IGNORECASE)
+
+
+def is_recent(job: Dict) -> bool:
+    """Return False if date_posted clearly shows the job is from before April 2026."""
+    date = str(job.get("date_posted", "") or "").strip().lower()
+    if not date or date in ("nan", "none", "nat", ""):
+        return True  # No date info — can't tell, allow through
+
+    # Reject if date contains a year that's 2025 or earlier
+    if _OLD_YEAR_RE.search(date):
+        return False
+
+    # Reject relative dates like "2 months ago" (= March or older)
+    m = _MONTHS_AGO_RE.search(date)
+    if m and int(m.group(1)) >= 2:
+        return False
+
+    return True
+
+
 def is_relevant(job: Dict) -> bool:
     title = job.get("title", "").lower()
     if not any(kw in title for kw in ROLE_KEYWORDS):
@@ -132,7 +158,7 @@ def is_relevant(job: Dict) -> bool:
 
 
 def filter_jobs(jobs: List[Dict]) -> List[Dict]:
-    relevant = [j for j in jobs if is_relevant(j)]
+    relevant = [j for j in jobs if is_relevant(j) and is_recent(j)]
     skipped = len(jobs) - len(relevant)
     if skipped:
         logger.info(f"Filter: {len(relevant)} relevant, {skipped} skipped")

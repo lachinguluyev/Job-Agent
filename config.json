@@ -74,5 +74,5 @@
     "social_posts": true
   },
   "max_results_per_search": 20,
-  "hours_old": 24
+  "hours_old": 720
 }

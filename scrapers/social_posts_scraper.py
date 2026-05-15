@@ -69,7 +69,7 @@ def scrape_social_posts(config: dict) -> List[Dict]:
     with DDGS() as ddgs:
         for query in SEARCH_QUERIES:
             try:
-                results = list(ddgs.text(query, max_results=8))
+                results = list(ddgs.text(query, max_results=8, timelimit="m"))
             except Exception as e:
                 logger.error(f"Social DDG query error: {e}")
                 results = []

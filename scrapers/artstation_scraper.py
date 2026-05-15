@@ -64,7 +64,7 @@ def scrape_artstation(config: dict) -> List[Dict]:
     with DDGS() as ddgs:
         for query in QUERIES:
             try:
-                results = list(ddgs.text(query, max_results=10))
+                results = list(ddgs.text(query, max_results=10, timelimit="m"))
             except Exception as e:
                 logger.error(f"ArtStation DDG query error: {e}")
                 results = []

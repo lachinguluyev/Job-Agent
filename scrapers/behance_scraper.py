@@ -63,7 +63,7 @@ def scrape_behance(config: dict) -> List[Dict]:
     with DDGS() as ddgs:
         for query in QUERIES:
             try:
-                results = list(ddgs.text(query, max_results=10))
+                results = list(ddgs.text(query, max_results=10, timelimit="m"))
             except Exception as e:
                 logger.error(f"Behance DDG query error: {e}")
                 results = []
