@@ -1,10 +1,6 @@
 """
-Relevance filter for Lachin Guluyev — CGI Artist / 3D Visualization Artist.
-
-Rule: Job title must match at least one ROLE keyword.
-      Software keywords (corona, unreal...) ONLY count if a role keyword
-      is also present — so "3ds Max Operator" is rejected but
-      "Corona Renderer / Architectural CGI Artist" is accepted.
+Relevance filter — Lachin Guluyev (CGI Artist / 3D Visualization Artist).
+Job title must match at least ONE role keyword and NONE of the blocklist.
 """
 
 from typing import Dict, List
@@ -12,47 +8,66 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Strong role signals — any one of these is enough on its own
 ROLE_KEYWORDS = [
-    "cgi artist",
-    "cgi ",
-    "visuali",           # visualizer / visualization / visualisation / specialist
+    # Core role titles
+    "architectural visualis",   # visualiser / visualizer / visualisation
+    "architectural visual",
+    "architectural render",
+    "architectural cgi",
     "archviz",
     "arch viz",
-    "architectural render",
-    "architectural visual",
-    "3d render",
-    "3d visual",
-    "3d artist",
-    "3d anim",
+    "3d visualization artist",
+    "3d visualisation artist",
+    "3d visualizer",
+    "3d visualiser",
+    "cgi artist",
+    "cgi ",
+    "visualization artist",
+    "visualisation artist",
+    "visualization specialist",
+    "visualisation specialist",
+    "vis specialist",
     "rendering artist",
     "render artist",
+    "rendering specialist",
+    "3d render",
+    "3d artist",
+    "3d anim",
+    # Software-specific roles
+    "unreal engine artist",
+    "unreal artist",
+    "corona renderer artist",
+    "corona render artist",
+    "corona artist",
+    "vray artist",
+    "v-ray artist",
+    "vray render",
+    "v-ray render",
+    "3ds max corona",
+    "3ds max unreal",
+    "3ds max vray",
+    "3ds max v-ray",
+    # Other relevant titles
     "lighting artist",
     "lookdev",
     "look dev",
     "real-time artist",
     "realtime artist",
-    "unreal engine artist",
-    "unreal artist",
-    "corona artist",
-    "corona renderer artist",
-    "vray artist",
-    "v-ray artist",
-    "vray render",
-    "v-ray render",
-    "corona render",
-    "rendering specialist",
-    "visualization specialist",
-    "vis specialist",
-    "3d visualiser",       # British spelling
-    "cgi visualization",
-    "3ds max corona",
-    "3ds max unreal",
-    "3ds max vray",
-    "3ds max v-ray",
+    "real time artist",
+    # German equivalents
+    "architekturvisualisier",   # Architekturvisualisierung / -visualisierer
+    "visualisierungsk",         # Visualisierungskünstler
+    "visualisierung",           # 3D-Visualisierung
+    "3d-artist",
+    "3d artist",
+    "cgi-artist",
+    "renderkünstler",
+    "rendering-artist",
+    "visualisierungsspezialist",
+    "archviz artist",
+    "architectural visualizer",
 ]
 
-# Blocklist — even if role keyword matches, skip these
 BLOCKLIST = [
     "software engineer",
     "software developer",
@@ -61,6 +76,7 @@ BLOCKLIST = [
     "backend",
     "fullstack",
     "full stack",
+    "full-stack",
     "data analyst",
     "data scientist",
     "machine learning",
@@ -101,22 +117,17 @@ BLOCKLIST = [
     "cad operator",
     "cad technician",
     "cad designer",
-    "bim",
+    "bim ",
     "revit",
 ]
 
 
 def is_relevant(job: Dict) -> bool:
     title = job.get("title", "").lower()
-
-    # Must match at least one role keyword
     if not any(kw in title for kw in ROLE_KEYWORDS):
         return False
-
-    # Must not match any blocklist keyword
     if any(kw in title for kw in BLOCKLIST):
         return False
-
     return True
 
 
