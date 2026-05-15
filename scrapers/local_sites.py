@@ -7,6 +7,7 @@ and CSS selectors for job cards, titles, companies, and links.
 import hashlib
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, List
 from urllib.parse import quote_plus
 
@@ -232,12 +233,17 @@ def scrape_local_sites(config: dict) -> List[Dict]:
 
     all_jobs: List[Dict] = []
 
-    for site in SITE_CONFIGS:
-        for keyword in role_kw[:2]:   # 2 role keywords per site is enough
-            logger.info(f"  {site['name']}: '{keyword}'")
-            jobs = _scrape_site(site, keyword)
-            logger.info(f"    → {len(jobs)} results")
-            all_jobs.extend(jobs)
-            time.sleep(0.5)  # polite delay between requests
+    tasks = [(site, kw) for site in SITE_CONFIGS for kw in role_kw[:2]]
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = {pool.submit(_scrape_site, site, kw): (site["name"], kw) for site, kw in tasks}
+        for future in as_completed(futures):
+            name, kw = futures[future]
+            try:
+                jobs = future.result()
+                logger.info(f"  {name} '{kw}' → {len(jobs)} results")
+                all_jobs.extend(jobs)
+            except Exception as e:
+                logger.error(f"  {name} '{kw}' error: {e}")
 
     return all_jobs

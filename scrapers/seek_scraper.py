@@ -5,7 +5,7 @@ SEEK is the dominant job platform in both countries.
 
 import hashlib
 import logging
-import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, List
 from urllib.parse import quote_plus
 
