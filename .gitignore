@@ -1,0 +1,6 @@
+jobs.db
+job_agent.log
+__pycache__/
+*.pyc
+*.pyo
+.env

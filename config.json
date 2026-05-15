@@ -1,0 +1,40 @@
+{
+  "keywords": [
+    "3D Visualizer",
+    "CGI Artist",
+    "Architectural Visualization",
+    "Architectural Renderer",
+    "3D Rendering Artist"
+  ],
+  "locations": [
+    "Remote",
+    "Baku",
+    "Dubai",
+    "Germany",
+    "United States",
+    "United Kingdom"
+  ],
+  "telegram": {
+    "enabled": true,
+    "bot_token": "YOUR_BOT_TOKEN_HERE",
+    "chat_id": "YOUR_CHAT_ID_HERE"
+  },
+  "email": {
+    "enabled": true,
+    "smtp_server": "smtp.gmail.com",
+    "smtp_port": 587,
+    "sender_email": "lachinquluyev@gmail.com",
+    "sender_password": "YOUR_GMAIL_APP_PASSWORD",
+    "recipient_email": "lachinquluyev@gmail.com"
+  },
+  "platforms": {
+    "linkedin": true,
+    "indeed": true,
+    "glassdoor": true,
+    "boss_az": true,
+    "ish_az": true,
+    "xing": true
+  },
+  "max_results_per_search": 20,
+  "hours_old": 24
+}
