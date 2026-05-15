@@ -1,7 +1,10 @@
 """
 Relevance filter for Lachin Guluyev — CGI Artist / 3D Visualization Artist.
-Keeps only jobs whose title contains at least one MUST_HAVE keyword
-and none of the BLOCKLIST keywords.
+
+Rule: Job title must match at least one ROLE keyword.
+      Software keywords (corona, unreal...) ONLY count if a role keyword
+      is also present — so "3ds Max Operator" is rejected but
+      "Corona Renderer / Architectural CGI Artist" is accepted.
 """
 
 from typing import Dict, List
@@ -9,30 +12,47 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# At least ONE of these must appear in the job title
-MUST_HAVE = [
-    "3d",
-    "cgi",
-    "visuali",        # visualizer / visualization / visualisation
-    "visualis",
-    "render",         # renderer / rendering
-    "architectural",
+# Strong role signals — any one of these is enough on its own
+ROLE_KEYWORDS = [
+    "cgi artist",
+    "cgi ",
+    "visuali",           # visualizer / visualization / visualisation / specialist
     "archviz",
     "arch viz",
-    "corona",
-    "vray",
-    "v-ray",
-    "3ds max",
-    "unreal",
+    "architectural render",
+    "architectural visual",
+    "3d render",
+    "3d visual",
+    "3d artist",
+    "3d anim",
+    "rendering artist",
+    "render artist",
+    "lighting artist",
+    "lookdev",
+    "look dev",
     "real-time artist",
     "realtime artist",
-    "lighting artist",
-    "look dev",
-    "lookdev",
-    "arch anim",
+    "unreal engine artist",
+    "unreal artist",
+    "corona artist",
+    "corona renderer artist",
+    "vray artist",
+    "v-ray artist",
+    "vray render",
+    "v-ray render",
+    "corona render",
+    "rendering specialist",
+    "visualization specialist",
+    "vis specialist",
+    "3d visualiser",       # British spelling
+    "cgi visualization",
+    "3ds max corona",
+    "3ds max unreal",
+    "3ds max vray",
+    "3ds max v-ray",
 ]
 
-# If ANY of these appear in the title → skip
+# Blocklist — even if role keyword matches, skip these
 BLOCKLIST = [
     "software engineer",
     "software developer",
@@ -40,6 +60,7 @@ BLOCKLIST = [
     "frontend",
     "backend",
     "fullstack",
+    "full stack",
     "data analyst",
     "data scientist",
     "machine learning",
@@ -47,7 +68,7 @@ BLOCKLIST = [
     "accountant",
     "accounting",
     "marketing",
-    "sales",
+    "sales ",
     "business develop",
     "project manager",
     "product manager",
@@ -77,15 +98,22 @@ BLOCKLIST = [
     "mechanical engineer",
     "electrical engineer",
     "quantity surveyor",
+    "cad operator",
+    "cad technician",
+    "cad designer",
+    "bim",
+    "revit",
 ]
 
 
 def is_relevant(job: Dict) -> bool:
     title = job.get("title", "").lower()
 
-    if not any(kw in title for kw in MUST_HAVE):
+    # Must match at least one role keyword
+    if not any(kw in title for kw in ROLE_KEYWORDS):
         return False
 
+    # Must not match any blocklist keyword
     if any(kw in title for kw in BLOCKLIST):
         return False
 
