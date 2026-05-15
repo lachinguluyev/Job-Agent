@@ -21,7 +21,7 @@ def scrape_boss_az(config: dict) -> List[Dict]:
         "Accept-Language": "az,en;q=0.9",
     }
 
-    for keyword in keywords[:3]:
+    for keyword in keywords:
         try:
             url = f"{BASE_URL}/vacancies?search%5Bkeyword%5D={keyword.replace(' ', '+')}"
             logger.info(f"  boss.az: '{keyword}'")

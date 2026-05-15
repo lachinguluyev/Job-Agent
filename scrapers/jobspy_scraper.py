@@ -31,14 +31,26 @@ def search_jobs(config: dict) -> List[Dict]:
 
     all_jobs = []
 
-    # Limit combinations to avoid excessive requests / IP blocks
-    for keyword in keywords[:3]:
-        for location in locations[:4]:
+    # Group keywords into two broad OR-queries to minimise request count
+    # Query 1: role titles  |  Query 2: software tools
+    role_keywords = [k for k in keywords if any(w in k.lower() for w in ["visualizer", "cgi", "architectural", "renderer", "rendering"])]
+    tool_keywords = [k for k in keywords if any(w in k.lower() for w in ["3ds max", "corona", "vray", "unreal", "photoshop", "ai "])]
+
+    search_groups = []
+    if role_keywords:
+        search_groups.append(" OR ".join(f'"{k}"' for k in role_keywords))
+    if tool_keywords:
+        search_groups.append(" OR ".join(f'"{k}"' for k in tool_keywords))
+    if not search_groups:
+        search_groups = [keywords[0]]
+
+    for query in search_groups:
+        for location in locations:
             try:
-                logger.info(f"  jobspy: '{keyword}' @ '{location}'")
+                logger.info(f"  jobspy: [{query[:60]}...] @ '{location}'")
                 jobs_df = scrape_jobs(
                     site_name=site_names,
-                    search_term=keyword,
+                    search_term=query,
                     location=location,
                     results_wanted=max_results,
                     hours_old=hours_old,
@@ -69,6 +81,6 @@ def search_jobs(config: dict) -> List[Dict]:
                         }
                     )
             except Exception as e:
-                logger.error(f"  jobspy error '{keyword}' @ '{location}': {e}")
+                logger.error(f"  jobspy error @ '{location}': {e}")
 
     return all_jobs

@@ -21,7 +21,7 @@ def scrape_ish_az(config: dict) -> List[Dict]:
         "Accept-Language": "az,en;q=0.9",
     }
 
-    for keyword in keywords[:3]:
+    for keyword in keywords:
         try:
             url = f"{BASE_URL}/search?q={keyword.replace(' ', '+')}"
             logger.info(f"  ish.az: '{keyword}'")

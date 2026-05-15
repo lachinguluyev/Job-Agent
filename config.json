@@ -4,7 +4,13 @@
     "CGI Artist",
     "Architectural Visualization",
     "Architectural Renderer",
-    "3D Rendering Artist"
+    "3D Rendering Artist",
+    "3ds Max Artist",
+    "Corona Renderer Artist",
+    "VRay Visualizer",
+    "Unreal Engine Architectural",
+    "Architectural Photoshop Artist",
+    "AI Architectural Visualization"
   ],
   "locations": [
     "Remote",
@@ -16,8 +22,8 @@
   ],
   "telegram": {
     "enabled": true,
-    "bot_token": "YOUR_BOT_TOKEN_HERE",
-    "chat_id": "YOUR_CHAT_ID_HERE"
+    "bot_token": "8357782383:AAF3TlXKDEH06gWGhqPnfgtXjyU4cLQOiO0",
+    "chat_id": "1274581296"
   },
   "email": {
     "enabled": true,
