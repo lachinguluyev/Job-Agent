@@ -1,0 +1,48 @@
+name: Job Agent — Daily Search
+
+on:
+  schedule:
+    - cron: "0 5 * * *"   # 05:00 UTC = 09:00 Baku (UTC+4)
+  workflow_dispatch:        # Manuel başlatma düyməsi
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Restore jobs database (deduplication)
+        uses: actions/cache@v4
+        with:
+          path: jobs.db
+          key: jobs-db-${{ runner.os }}
+          restore-keys: jobs-db-
+
+      - name: Install dependencies
+        run: |
+          pip install "numpy>=1.26" requests beautifulsoup4 lxml \
+                      markdownify pydantic "regex>=2024.4.28,<2025" \
+                      tls-client pandas
+          pip install python-jobspy --no-deps
+
+      - name: Run Job Agent
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python main.py
+
+      - name: Save jobs database
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: jobs.db
+          key: jobs-db-${{ runner.os }}-${{ github.run_id }}

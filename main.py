@@ -22,7 +22,19 @@ def load_config() -> dict:
         logger.error("config.json not found.")
         sys.exit(1)
     with open(CONFIG_PATH, encoding="utf-8") as f:
-        return json.load(f)
+        config = json.load(f)
+
+    # GitHub Actions / CI: override sensitive values from environment variables
+    import os
+    if os.getenv("TELEGRAM_BOT_TOKEN"):
+        config.setdefault("telegram", {})["bot_token"] = os.environ["TELEGRAM_BOT_TOKEN"]
+        config["telegram"]["enabled"] = True
+    if os.getenv("TELEGRAM_CHAT_ID"):
+        config.setdefault("telegram", {})["chat_id"] = os.environ["TELEGRAM_CHAT_ID"]
+    if os.getenv("GMAIL_APP_PASSWORD"):
+        config.setdefault("email", {})["sender_password"] = os.environ["GMAIL_APP_PASSWORD"]
+
+    return config
 
 
 def main():
