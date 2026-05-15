@@ -1,10 +1,11 @@
 """
 Relevance filter — Lachin Guluyev (CGI Artist / 3D Visualization Artist).
 Job title must match at least ONE role keyword and NONE of the blocklist.
-Date filter rejects anything posted before April 2026.
+Date filter: rolling 30-day window from today.
 """
 
 import re
+from datetime import datetime, timedelta
 from typing import Dict, List
 import logging
 
@@ -176,28 +177,46 @@ _SPAM_URL_DOMAINS = [
 _URL_OLD_YEAR_RE = re.compile(r'/(201\d|202[0-5])/')
 
 
-# Years considered too old (anything before 2026)
-_OLD_YEAR_RE = re.compile(r'\b(201\d|202[0-5])\b')
-# "2 months ago", "3 months ago", etc. → older than April
-_MONTHS_AGO_RE = re.compile(r'(\d+)\s*month', re.IGNORECASE)
+_CUTOFF_DAYS = 30
 
 
 def is_recent(job: Dict) -> bool:
-    """Return False if date_posted clearly shows the job is from before April 2026."""
+    """Return False if date_posted is clearly older than 30 days."""
     date = str(job.get("date_posted", "") or "").strip().lower()
     if not date or date in ("nan", "none", "nat", ""):
-        return True  # No date info — can't tell, allow through
+        return True  # No date info — allow through
 
-    # Reject if date contains a year that's 2025 or earlier
-    if _OLD_YEAR_RE.search(date):
-        return False
+    now = datetime.now()
+    cutoff = now - timedelta(days=_CUTOFF_DAYS)
 
-    # Reject relative dates like "2 months ago" (= March or older)
-    m = _MONTHS_AGO_RE.search(date)
-    if m and int(m.group(1)) >= 2:
-        return False
+    # ISO date: "2026-05-10"
+    try:
+        dt = datetime.strptime(date[:10], "%Y-%m-%d")
+        return dt >= cutoff
+    except ValueError:
+        pass
 
-    return True
+    # "X days ago"
+    m = re.search(r'(\d+)\s*day', date, re.IGNORECASE)
+    if m:
+        return int(m.group(1)) <= _CUTOFF_DAYS
+
+    # "X weeks ago"
+    m = re.search(r'(\d+)\s*week', date, re.IGNORECASE)
+    if m:
+        return int(m.group(1)) <= 4
+
+    # "X months ago"
+    m = re.search(r'(\d+)\s*month', date, re.IGNORECASE)
+    if m:
+        return int(m.group(1)) <= 1  # only "1 month ago" is within ~30 days
+
+    # Contains a year
+    m = re.search(r'\b(20\d{2})\b', date)
+    if m:
+        return int(m.group(1)) >= now.year  # previous year = too old
+
+    return True  # Unknown format — allow through
 
 
 def is_relevant(job: Dict) -> bool:
