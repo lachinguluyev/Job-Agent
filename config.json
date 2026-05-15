@@ -29,7 +29,8 @@
       "Finland",
       "Estonia",
       "Spain",
-      "Luxembourg"
+      "Luxembourg",
+      "Denmark"
     ],
     "north_america": [
       "Canada",
@@ -67,7 +68,10 @@
     "ish_az": true,
     "xing": true,
     "local_sites": true,
-    "seek": true
+    "seek": true,
+    "artstation": true,
+    "behance": true,
+    "social_posts": true
   },
   "max_results_per_search": 20,
   "hours_old": 24

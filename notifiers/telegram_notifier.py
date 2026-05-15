@@ -14,6 +14,14 @@ PLATFORM_EMOJI = {
     "boss.az": "🇦🇿",
     "ish.az": "🇦🇿",
     "xing.com": "🔷",
+    "artstation.com": "🎨",
+    "behance.net": "🖼",
+    "linkedin_post": "📢",
+    "artstation_post": "📢",
+    "instagram_post": "📢",
+    "web_post": "📢",
+    "seek.com.au": "🇦🇺",
+    "seek.co.nz": "🇳🇿",
 }
 
 
@@ -45,7 +53,9 @@ def send_telegram(jobs: List[Dict], config: dict):
             lines.append(f"📍 {_escape(job['location'])}")
             if job.get("date_posted") and job["date_posted"] not in ("nan", "None", ""):
                 lines.append(f"📅 {_escape(job['date_posted'])}")
-            lines.append(f"🔗 [View Job]({job['url']})\n")
+            is_post = "_post" in job.get("platform", "")
+            link_label = "View Post" if is_post else "View Job"
+            lines.append(f"🔗 [{link_label}]({job['url']})\n")
 
         message = "\n".join(lines)
 

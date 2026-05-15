@@ -8,7 +8,7 @@ on:
 jobs:
   search:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
 
     steps:
       - name: Checkout repo
@@ -31,7 +31,7 @@ jobs:
         run: |
           pip install "numpy>=1.26" requests beautifulsoup4 lxml \
                       markdownify pydantic "regex>=2024.4.28,<2025" \
-                      tls-client pandas
+                      tls-client pandas ddgs
           pip install python-jobspy --no-deps
 
       - name: Run Job Agent

@@ -156,6 +156,16 @@ SITE_CONFIGS = [
         "company": ["[class*='company']", "[class*='employer']"],
         "base_url": "https://www.jobs.lu",
     },
+    # ── Denmark ──────────────────────────────────────────────────────────
+    {
+        "name": "jobindex.dk",
+        "country": "Denmark",
+        "url": "https://www.jobindex.dk/jobsoegning?q={kw}&lang=en",
+        "card": ["div[class*='PaidJob']", "div[class*='jix_robotjob']", "div.jix-toolbar-top", "li[class*='job']", "article"],
+        "title": ["h2", "h3", "b", "[class*='title']"],
+        "company": ["[class*='company']", "[class*='employer']", "span.jix-toolbar-top__company"],
+        "base_url": "https://www.jobindex.dk",
+    },
     # ── Canada ───────────────────────────────────────────────────────────
     {
         "name": "workopolis.com",

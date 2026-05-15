@@ -2,3 +2,4 @@ python-jobspy
 requests
 beautifulsoup4
 lxml
+ddgs
