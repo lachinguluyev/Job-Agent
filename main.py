@@ -45,6 +45,7 @@ def main():
     config = load_config()
 
     from database import Database
+    from filter import filter_jobs
     from notifiers.email_notifier import send_email
     from notifiers.telegram_notifier import send_telegram
     from scrapers.boss_az import scrape_boss_az
@@ -75,8 +76,9 @@ def main():
         except Exception as e:
             logger.error(f"        ! Error: {e}")
 
-    new_jobs = db.filter_new_jobs(all_jobs)
-    logger.info(f"\nTotal scraped: {len(all_jobs)}  |  New (unseen): {len(new_jobs)}")
+    relevant_jobs = filter_jobs(all_jobs)
+    new_jobs = db.filter_new_jobs(relevant_jobs)
+    logger.info(f"\nScraped: {len(all_jobs)}  |  Relevant: {len(relevant_jobs)}  |  New: {len(new_jobs)}")
 
     if not new_jobs:
         logger.info("No new jobs today. Check again tomorrow!")
