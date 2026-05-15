@@ -123,6 +123,58 @@ BLOCKLIST = [
     "revit",
 ]
 
+# URL domain fragments that belong to course/training sites, not employers
+_COURSE_DOMAINS = [
+    "udemy.com", "coursera.org", "skillshare.com", "linkedin.com/learning",
+    "pluralsight.com", "domestika.org", "gumroad.com", "teachable.com",
+    "thinkific.com", "instituteofanalytics", "analyticsvidhya",
+    "instituteofdesign", "designinstitute", "artinstitute",
+]
+
+# Signals in combined title+description+company that mean "this is a course, not a job"
+_COURSE_SIGNALS = [
+    "enroll now", "enrol now", "enroll today", "enrol today",
+    "register now", "sign up now", "sign up for",
+    "online course", "free course", "paid course",
+    "training course", "training program",
+    "learn 3d", "learn architectural", "learn visualization",
+    "bootcamp", "certification course", "get certified",
+    "watch tutorial", "watch the course",
+]
+
+# Words in the URL path that strongly indicate course content
+_COURSE_URL_PATH_SIGNALS = [
+    "/course/", "/courses/", "/tutorial/", "/tutorials/",
+    "/learn/", "/training/", "/bootcamp/", "/certification/",
+    "/enroll", "/enrol",
+]
+
+# If location == "Online Post" the URL must be from one of these trusted platforms
+_TRUSTED_ONLINE_PLATFORMS = [
+    "linkedin.com",
+    "artstation.com",
+    "cgarchitect.com",
+    "cgsociety.org",
+    "animationandvfxjobs.com",
+    "behance.net",
+    "instagram.com",
+    "twitter.com",
+    "x.com",
+]
+
+# URL domains that are never job listings
+_SPAM_URL_DOMAINS = [
+    "blogspot.", "wordpress.com", "tumblr.com", "medium.com",
+    "wix.com", "weebly.com", "squarespace.com",
+    "pinterest.com", "quora.com", "reddit.com",
+    "wikipedia.org", "youtube.com", "vimeo.com",
+    "slideshare.net", "scribd.com", "issuu.com",
+    "academia.edu", "researchgate.net",
+]
+
+# Old year in URL path (e.g. blogspot.com/2021/11/...)
+_URL_OLD_YEAR_RE = re.compile(r'/(201\d|202[0-5])/')
+
 
 # Years considered too old (anything before 2026)
 _OLD_YEAR_RE = re.compile(r'\b(201\d|202[0-5])\b')
@@ -150,10 +202,41 @@ def is_recent(job: Dict) -> bool:
 
 def is_relevant(job: Dict) -> bool:
     title = job.get("title", "").lower()
+    url = job.get("url", "").lower()
+    description = job.get("description", "").lower()
+    company = job.get("company", "").lower()
+    location = job.get("location", "").lower()
+
+    # Must match at least one role keyword
     if not any(kw in title for kw in ROLE_KEYWORDS):
         return False
+
+    # Must not match any blocklist term
     if any(kw in title for kw in BLOCKLIST):
         return False
+
+    # Reject spam/blog/non-job URL domains
+    if any(dom in url for dom in _SPAM_URL_DOMAINS):
+        return False
+
+    # Reject URLs with old years in the path (e.g. /2021/11/)
+    if _URL_OLD_YEAR_RE.search(url):
+        return False
+
+    # Reject course/training content
+    combined = f"{title} {description} {company}"
+    if any(sig in combined for sig in _COURSE_SIGNALS):
+        return False
+    if any(dom in url for dom in _COURSE_DOMAINS):
+        return False
+    if any(sig in url for sig in _COURSE_URL_PATH_SIGNALS):
+        return False
+
+    # "Online Post" location: only keep if URL is from a trusted professional platform
+    if location == "online post":
+        if not any(platform in url for platform in _TRUSTED_ONLINE_PLATFORMS):
+            return False
+
     return True
 
 
