@@ -29,6 +29,8 @@ ROLE_KEYWORDS = [
     "visualisation artist",
     "visualization specialist",
     "visualisation specialist",
+    "visualization designer",   # e.g. "Visualization Designer" at ONVO
+    "visualisation designer",
     "vis specialist",
     "rendering artist",
     "render artist",
@@ -36,9 +38,19 @@ ROLE_KEYWORDS = [
     "3d render",
     "3d artist",
     "3d anim",
-    # Software-specific roles
+    # Lighting & shading
+    "lighting artist",
+    "lighting and shading",
+    "shading artist",
+    "lookdev",
+    "look dev",
+    # Real-time / Unreal
     "unreal engine artist",
     "unreal artist",
+    "real-time artist",
+    "realtime artist",
+    "real time artist",
+    # Software-specific roles
     "corona renderer artist",
     "corona render artist",
     "corona artist",
@@ -50,25 +62,19 @@ ROLE_KEYWORDS = [
     "3ds max unreal",
     "3ds max vray",
     "3ds max v-ray",
-    # Other relevant titles
-    "lighting artist",
-    "lookdev",
-    "look dev",
-    "real-time artist",
-    "realtime artist",
-    "real time artist",
     # German equivalents
-    "architekturvisualisier",   # Architekturvisualisierung / -visualisierer
-    "visualisierungsk",         # Visualisierungskünstler
-    "visualisierung",           # 3D-Visualisierung
+    "architekturvisualisier",
+    "visualisierungsk",
+    "visualisierung",
     "3d-artist",
-    "3d artist",
     "cgi-artist",
     "renderkünstler",
     "rendering-artist",
     "visualisierungsspezialist",
     "archviz artist",
     "architectural visualizer",
+    "interieur-visualis",       # Interieur-Visualisierungen
+    "produkt-visualis",
 ]
 
 BLOCKLIST = [
@@ -176,6 +182,78 @@ _SPAM_URL_DOMAINS = [
 # Old year in URL path (e.g. blogspot.com/2021/11/...)
 _URL_OLD_YEAR_RE = re.compile(r'/(201\d|202[0-5])/')
 
+# Target country / city keywords — job location must contain at least one
+_TARGET_LOCATION_HINTS = {
+    # UK
+    "united kingdom", "uk", "england", "scotland", "wales",
+    "london", "manchester", "birmingham", "glasgow", "edinburgh",
+    "bristol", "leeds", "sheffield", "liverpool", "oxford", "cambridge", "cardiff",
+    # Ireland
+    "ireland", "dublin", "cork", "galway",
+    # Netherlands
+    "netherlands", "amsterdam", "rotterdam", "utrecht", "eindhoven", "hague",
+    # Germany
+    "germany", "berlin", "munich", "münchen", "hamburg", "frankfurt",
+    "cologne", "köln", "düsseldorf", "stuttgart", "dresden", "leipzig",
+    "dortmund", "mönchengladbach", "monchengladbach", "nuremberg", "nürnberg",
+    "norrköping", "norrkoping",
+    # Belgium
+    "belgium", "brussels", "antwerp", "ghent",
+    # Switzerland
+    "switzerland", "zurich", "zürich", "geneva", "bern", "basel", "lausanne",
+    # Sweden
+    "sweden", "stockholm", "gothenburg", "malmö", "malmo", "göteborg",
+    # Norway
+    "norway", "oslo", "bergen", "trondheim",
+    # Finland
+    "finland", "helsinki", "tampere",
+    # Estonia
+    "estonia", "tallinn",
+    # Spain
+    "spain", "madrid", "barcelona", "valencia", "seville",
+    # Luxembourg
+    "luxembourg",
+    # Denmark
+    "denmark", "copenhagen",
+    # Canada
+    "canada", "toronto", "vancouver", "montreal", "calgary", "ottawa",
+    # United States
+    "united states", "usa", "u.s.a",
+    "new york", "los angeles", "san francisco", "chicago", "seattle",
+    "boston", "miami", "austin", "denver", "portland", "atlanta",
+    "dallas", "houston", "washington", "brooklyn", "manhattan",
+    "san jose", "san diego", "phoenix", "nashville", "minneapolis",
+    # Australia
+    "australia", "sydney", "melbourne", "brisbane", "perth", "adelaide",
+    # New Zealand
+    "new zealand", "auckland", "wellington",
+    # Middle East
+    "dubai", "uae", "united arab emirates",
+    "qatar", "doha",
+    "kuwait",
+    # Remote / worldwide
+    "remote", "worldwide", "global", "anywhere", "distributed", "hybrid",
+}
+
+# Regex: catches US locations written as "Dallas, TX" or "Park Ridge, NJ, US"
+_US_STATE_RE = re.compile(
+    r',\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|'
+    r'MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|'
+    r'TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)(\s*,|\s*$)',
+    re.IGNORECASE
+)
+
+
+def _is_target_location(location: str) -> bool:
+    if not location or location.strip() in ("", "nan", "none"):
+        return True  # Unknown location — allow through
+    loc = location.lower()
+    if any(hint in loc for hint in _TARGET_LOCATION_HINTS):
+        return True
+    if _US_STATE_RE.search(location):
+        return True
+    return False
+
 
 _CUTOFF_DAYS = 30
 
@@ -249,6 +327,10 @@ def is_relevant(job: Dict) -> bool:
     if any(dom in url for dom in _COURSE_DOMAINS):
         return False
     if any(sig in url for sig in _COURSE_URL_PATH_SIGNALS):
+        return False
+
+    # Location must be a target country/region (or unknown/empty)
+    if not _is_target_location(location):
         return False
 
     # "Online Post" location: only keep if URL is from a trusted professional platform
