@@ -76,5 +76,39 @@ def send_telegram(jobs: List[Dict], config: dict):
             logger.error(f"Telegram send failed (chunk {idx + 1}): {e}")
 
 
+def send_heartbeat(scraped: int, relevant: int, config: dict):
+    """Send a daily 'bot is alive' message when no new jobs were found."""
+    token = config.get("bot_token", "")
+    chat_id = config.get("chat_id", "")
+    if not token or not chat_id:
+        return
+
+    from datetime import datetime
+    today = datetime.now().strftime("%d %B %Y")
+    msg = (
+        f"🤖 *Bot aktiv* | {today}\n"
+        f"─────────────────\n"
+        f"Tapılan elan: {scraped}\n"
+        f"Filterdən keçdi: {relevant}\n"
+        f"Yeni: 0 _(hamısı artıq göndərilib)_"
+    )
+
+    api_url = TELEGRAM_API.format(token=token)
+    try:
+        requests.post(
+            api_url,
+            json={
+                "chat_id": chat_id,
+                "text": msg,
+                "parse_mode": "Markdown",
+                "disable_web_page_preview": True,
+            },
+            timeout=15,
+        )
+        logger.info("Telegram: heartbeat sent")
+    except Exception as e:
+        logger.error(f"Telegram heartbeat failed: {e}")
+
+
 def _escape(text: str) -> str:
     return str(text).replace("*", "").replace("[", "").replace("]", "").replace("_", " ")

@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime
 from typing import List, Dict
 
 
@@ -20,6 +21,11 @@ class Database:
                     found_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS heartbeat (
+                    date TEXT PRIMARY KEY
+                )
+            """)
             conn.commit()
 
     def is_new_job(self, job_id: str) -> bool:
@@ -31,6 +37,23 @@ class Database:
 
     def filter_new_jobs(self, jobs: List[Dict]) -> List[Dict]:
         return [job for job in jobs if self.is_new_job(job["id"])]
+
+    def should_send_heartbeat(self) -> bool:
+        """Return True if no heartbeat was recorded today."""
+        today = datetime.now().strftime("%Y-%m-%d")
+        with sqlite3.connect(self.db_path) as conn:
+            result = conn.execute(
+                "SELECT date FROM heartbeat WHERE date = ?", (today,)
+            ).fetchone()
+            return result is None
+
+    def mark_heartbeat_sent(self):
+        today = datetime.now().strftime("%Y-%m-%d")
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO heartbeat (date) VALUES (?)", (today,)
+            )
+            conn.commit()
 
     def save_jobs(self, jobs: List[Dict]):
         with sqlite3.connect(self.db_path) as conn:
