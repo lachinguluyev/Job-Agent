@@ -26,8 +26,8 @@ PLATFORM_EMOJI = {
 
 
 def send_telegram(jobs: List[Dict], config: dict):
-    token = config.get("bot_token", "")
-    chat_id = config.get("chat_id", "")
+    token = config.get("bot_token", "").strip()
+    chat_id = config.get("chat_id", "").strip()
 
     if not token or token == "YOUR_BOT_TOKEN_HERE":
         logger.warning("Telegram bot_token not configured — skipping.")
@@ -78,8 +78,8 @@ def send_telegram(jobs: List[Dict], config: dict):
 
 def send_heartbeat(scraped: int, relevant: int, config: dict):
     """Send a daily 'bot is alive' message when no new jobs were found."""
-    token = config.get("bot_token", "")
-    chat_id = config.get("chat_id", "")
+    token = config.get("bot_token", "").strip()
+    chat_id = config.get("chat_id", "").strip()
     if not token or not chat_id:
         return
 
