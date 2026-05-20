@@ -2,7 +2,8 @@
 Social posts scraper — finds LinkedIn posts and community boards where studios
 mention needing CGI / Visualization artists (not formal job listings).
 
-Uses duckduckgo-search library (no API key, no CAPTCHA).
+Uses site: queries so DDG only returns pages from the target platform,
+not aggregator sites or course pages.
 """
 import hashlib
 import logging
@@ -11,14 +12,23 @@ from typing import Dict, List
 
 logger = logging.getLogger(__name__)
 
-SEARCH_QUERIES = [
-    '"cgi artist" "looking for" OR "we need" OR "hiring" linkedin.com/posts',
-    '"3d visualizer" OR "3d visualiser" "looking for" OR "hiring" linkedin.com/posts',
-    '"architectural visualization" "looking for" OR "need" OR "hiring" linkedin.com',
-    '"visualization artist" "join our team" OR "we are looking" linkedin.com',
-    '"corona renderer" OR "vray" "3d artist" "hiring" OR "looking" linkedin.com',
-    '"looking for" "3d visualization artist" OR "architectural visualizer" studio OR agency',
-    '"cgi artist" OR "3d visualizer" "we are hiring" cgarchitect.com OR cgsociety.org',
+# site: queries — DDG only returns pages FROM these domains
+_QUERIES = [
+    'site:linkedin.com/posts "3D visualiz" OR "CGI artist" OR "ArchViz" hiring OR "looking for"',
+    'site:linkedin.com/posts "architectural visualization" OR "architectural visualisation" hiring OR "we need" OR "join"',
+    'site:linkedin.com/posts "rendering artist" OR "visualization artist" OR "3D artist" hiring OR "open position"',
+    'site:linkedin.com/posts "3D Visualisierung" OR "Architekturvisualisierung" suchen OR stellen OR hiring',
+    'site:cgarchitect.com "3D Visualiz" OR "CGI" OR "ArchViz" job OR position OR hiring',
+    'site:cgsociety.org "3D Visualiz" OR "CGI artist" OR "rendering artist" job OR hiring',
+]
+
+# Only keep URLs that are actual posts/threads, not search/profile pages
+_ALLOWED_URL_PATTERNS = [
+    "linkedin.com/posts/",
+    "linkedin.com/feed/update/",
+    "linkedin.com/pulse/",
+    "cgarchitect.com",
+    "cgsociety.org",
 ]
 
 _LOCATION_HINTS = [
@@ -60,14 +70,14 @@ def scrape_social_posts(config: dict) -> List[Dict]:
     try:
         from ddgs import DDGS
     except ImportError:
-        logger.error("duckduckgo-search not installed. Run: pip install duckduckgo-search")
+        logger.error("ddgs not installed")
         return []
 
     all_jobs: List[Dict] = []
     seen_ids: set = set()
 
     with DDGS() as ddgs:
-        for query in SEARCH_QUERIES:
+        for query in _QUERIES:
             try:
                 results = list(ddgs.text(query, max_results=8, timelimit="m"))
             except Exception as e:
@@ -78,6 +88,11 @@ def scrape_social_posts(config: dict) -> List[Dict]:
                 url = r.get("href", "")
                 if not url:
                     continue
+
+                # Only keep URLs from allowed platforms (actual posts, not aggregators)
+                if not any(pat in url for pat in _ALLOWED_URL_PATTERNS):
+                    continue
+
                 uid = hashlib.md5(url.encode()).hexdigest()
                 if uid in seen_ids:
                     continue

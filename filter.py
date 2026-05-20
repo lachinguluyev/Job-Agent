@@ -177,6 +177,12 @@ _SPAM_URL_DOMAINS = [
     "wikipedia.org", "youtube.com", "vimeo.com",
     "slideshare.net", "scribd.com", "issuu.com",
     "academia.edu", "researchgate.net",
+    # Job aggregator search pages (not individual listings)
+    "careerjet.", "jobstreet.", "jooble.", "simplyhired.",
+    "ziprecruiter.", "monster.", "jobrapido.", "adzuna.",
+    "totaljobs.", "cv-library.", "cwjobs.", "reed.co.uk",
+    "glassdoor.com/Job/", "indeed.com/jobs", "indeed.com/q-",
+    "joindoor.", "jobsora.", "neuvoo.", "talent.com",
 ]
 
 # Old year in URL path (e.g. blogspot.com/2021/11/...)
