@@ -3,7 +3,7 @@ name: Job Agent — Daily Search
 on:
   schedule:
     - cron: "0 5  * * *"   # 09:00 Baku (UTC+4)
-    - cron: "0 9  * * *"   # 13:00 Baku
+    - cron: "45 9 * * *"   # 13:45 Baku
     - cron: "0 15 * * *"   # 19:00 Baku
   workflow_dispatch:        # Manuel başlatma düyməsi
 
