@@ -304,12 +304,15 @@ def is_relevant(job: Dict) -> bool:
     company = job.get("company", "").lower()
     location = job.get("location", "").lower()
 
+    # Pad with spaces so "cgi " matches "Senior Artist - CGI" at end of string
+    title_padded = f" {title} "
+
     # Must match at least one role keyword
-    if not any(kw in title for kw in ROLE_KEYWORDS):
+    if not any(kw in title_padded for kw in ROLE_KEYWORDS):
         return False
 
     # Must not match any blocklist term
-    if any(kw in title for kw in BLOCKLIST):
+    if any(kw in title_padded for kw in BLOCKLIST):
         return False
 
     # Reject spam/blog/non-job URL domains
