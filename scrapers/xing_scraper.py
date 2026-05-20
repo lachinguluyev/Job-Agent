@@ -1,81 +1,104 @@
+"""
+XING scraper — uses DuckDuckGo site:xing.com search instead of HTML scraping,
+because XING is a JavaScript SPA that BeautifulSoup cannot parse.
+"""
 import hashlib
 import logging
+import time
 from typing import Dict, List
-
-import requests
-from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 
-BASE_URL = "https://www.xing.com"
+# German-focused queries for xing.com (Germany's dominant professional network)
+_XING_QUERIES = [
+    'site:xing.com/jobs "3D Visualisierung" OR "Architekturvisualisierung" OR "3D Visualizer"',
+    'site:xing.com/jobs "CGI Artist" OR "Visualization Artist" OR "3D Artist"',
+    'site:xing.com/jobs "Visualisierungskünstler" OR "3D Visualiser" OR "ArchViz"',
+    'site:xing.com/jobs "Rendering Artist" OR "Lighting Artist" OR "Corona" OR "VRay"',
+    'site:xing.com/jobs "Interieur Visualisierung" OR "Architectural Render" OR "Unreal Engine" visualization',
+]
+
+_LOCATION_HINTS = [
+    "Berlin", "Munich", "München", "Hamburg", "Frankfurt", "Cologne", "Köln",
+    "Düsseldorf", "Stuttgart", "Dresden", "Leipzig", "Nuremberg", "Nürnberg",
+    "Dortmund", "Germany", "Deutschland",
+    "Vienna", "Wien", "Austria", "Österreich",
+    "Zurich", "Zürich", "Basel", "Switzerland",
+    "London", "United Kingdom", "UK",
+    "Amsterdam", "Netherlands",
+    "Brussels", "Belgium",
+    "Stockholm", "Sweden",
+    "Oslo", "Norway",
+    "Remote", "Homeoffice", "remote",
+]
+
+
+def _extract_location(text: str) -> str:
+    for hint in _LOCATION_HINTS:
+        if hint.lower() in text.lower():
+            return hint
+    return "Germany"  # XING is Germany-focused; default to Germany
 
 
 def scrape_xing(config: dict) -> List[Dict]:
     if not config.get("platforms", {}).get("xing", True):
         return []
 
-    keywords = config.get("keywords", ["3D Visualizer"])
-    jobs = []
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9,de;q=0.8",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    }
+    try:
+        from ddgs import DDGS
+    except ImportError:
+        logger.error("ddgs not installed. Run: pip install ddgs")
+        return []
 
-    for keyword in keywords[:2]:
-        try:
-            url = f"{BASE_URL}/jobs/search?keywords={keyword.replace(' ', '+')}&sort=date"
-            logger.info(f"  xing.com: '{keyword}'")
-            resp = requests.get(url, headers=headers, timeout=15)
-            resp.raise_for_status()
+    all_jobs: List[Dict] = []
+    seen_ids: set = set()
 
-            soup = BeautifulSoup(resp.text, "lxml")
+    with DDGS() as ddgs:
+        for query in _XING_QUERIES:
+            try:
+                results = list(ddgs.text(query, max_results=10, timelimit="m"))
+            except Exception as e:
+                logger.error(f"XING DDG query error: {e}")
+                results = []
 
-            # xing uses data attributes and various class patterns
-            cards = (
-                soup.find_all("article", attrs={"data-testid": True})
-                or soup.find_all("div", class_="job-teaser")
-                or soup.find_all("li", class_="jobs-search-result")
-            )
-
-            for card in cards[:15]:
-                try:
-                    title_el = (
-                        card.find("h2")
-                        or card.find("h3")
-                        or card.find(attrs={"data-testid": "job-title"})
-                    )
-                    company_el = card.find(
-                        attrs={"data-testid": "company-name"}
-                    ) or card.find(class_="company")
-                    location_el = card.find(
-                        attrs={"data-testid": "location"}
-                    ) or card.find(class_="location")
-                    link_el = card.find("a", href=True)
-
-                    if not link_el:
-                        continue
-
-                    job_url = link_el["href"]
-                    if not job_url.startswith("http"):
-                        job_url = BASE_URL + job_url
-
-                    jobs.append(
-                        {
-                            "id": hashlib.md5(job_url.encode()).hexdigest(),
-                            "title": title_el.get_text(strip=True) if title_el else "N/A",
-                            "company": company_el.get_text(strip=True) if company_el else "N/A",
-                            "location": location_el.get_text(strip=True) if location_el else "Europe",
-                            "url": job_url,
-                            "platform": "xing.com",
-                            "date_posted": "",
-                            "description": "",
-                        }
-                    )
-                except Exception:
+            for r in results:
+                url = r.get("href", "")
+                if not url or "xing.com" not in url:
+                    continue
+                # Only keep job listing URLs (not profile pages, articles, etc.)
+                if "/jobs/" not in url and "/stellenangebote/" not in url:
                     continue
 
-        except Exception as e:
-            logger.error(f"  xing.com error '{keyword}': {e}")
+                uid = hashlib.md5(url.encode()).hexdigest()
+                if uid in seen_ids:
+                    continue
+                seen_ids.add(uid)
 
-    return jobs
+                title = r.get("title", "")
+                snippet = r.get("body", "")
+
+                # Split "Job Title | Company Name | XING" style titles
+                company = "N/A"
+                for sep in [" | ", " - ", " – "]:
+                    if sep in title:
+                        parts = title.split(sep)
+                        title = parts[0].strip()
+                        if len(parts) > 1:
+                            company = parts[1].strip()
+                        break
+
+                all_jobs.append({
+                    "id":          uid,
+                    "title":       title,
+                    "company":     company,
+                    "location":    _extract_location(f"{snippet} {title}"),
+                    "url":         url,
+                    "platform":    "xing.com",
+                    "date_posted": "",
+                    "description": snippet[:300],
+                })
+
+            time.sleep(1)
+
+    logger.info(f"XING: {len(all_jobs)} results found")
+    return all_jobs
