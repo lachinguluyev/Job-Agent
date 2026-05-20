@@ -92,10 +92,8 @@ def main():
 
     if not new_jobs:
         logger.info("No new jobs this run.")
-        # Send one daily heartbeat so the user knows the bot is alive
-        if tg_config.get("enabled") and db.should_send_heartbeat():
+        if tg_config.get("enabled"):
             send_heartbeat(len(all_jobs), len(relevant_jobs), tg_config)
-            db.mark_heartbeat_sent()
         return
 
     db.save_jobs(new_jobs)

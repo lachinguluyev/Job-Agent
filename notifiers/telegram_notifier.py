@@ -84,13 +84,16 @@ def send_heartbeat(scraped: int, relevant: int, config: dict):
         return
 
     from datetime import datetime
-    today = datetime.now().strftime("%d %B %Y")
+    now = datetime.now()
+    time_str = now.strftime("%H:%M")
+    today = now.strftime("%d %B %Y")
     msg = (
-        f"🤖 *Bot aktiv* | {today}\n"
+        f"🔍 *Yeni elan yoxdur* | {time_str}\n"
         f"─────────────────\n"
-        f"Tapılan elan: {scraped}\n"
+        f"📅 {today}\n"
+        f"Tapılan: {scraped} elan\n"
         f"Filterdən keçdi: {relevant}\n"
-        f"Yeni: 0 _(hamısı artıq göndərilib)_"
+        f"Yeni: 0 ─ hamısı artıq göndərilib"
     )
 
     api_url = TELEGRAM_API.format(token=token)
